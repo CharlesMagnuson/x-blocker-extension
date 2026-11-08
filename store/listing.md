@@ -1,4 +1,4 @@
-# Chrome Web Store listing: X Blocker 2.0.0
+# Chrome Web Store listing: X Blocker 2.0.1
 
 Paste these into the developer dashboard. Character limits are noted where
 the dashboard enforces them.
@@ -70,5 +70,7 @@ questions.
 • Small promo tile 440×280: store/promo-tile-440x280.png
 
 ## Release notes for the "What's new" field
+
+2.0.1: fixes detection of the official X brand-kit logo SVG (the 1200×1227 variant), which was slipping past the inline-SVG matcher when it appeared without a Twitter/X label.
 
 2.0.0: complete rewrite. Hides links, share buttons, images, embeds, inline SVG logos, icon-font glyphs and the 𝕏 character on every page and inside every frame, with no flash of content before hiding. Blocks all requests to x.com, twitter.com, t.co and twimg.com. Removed the storage permission; the extension keeps no data.
