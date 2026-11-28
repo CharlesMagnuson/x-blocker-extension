@@ -175,21 +175,80 @@
     });
   }
 
+  // Elements inside <symbol> or <defs> never render on their own; they
+  // only show up where a <use> instantiates them. Hiding the <svg> that
+  // holds them (a sprite) does not hide those instances, and it breaks any
+  // gradient or mask the sprite also defines for unrelated icons.
+  function isDefinitionOnly(el, svg) {
+    for (let n = el.parentNode; n && n !== svg; n = n.parentNode) {
+      const tag = tagOf(n);
+      if (tag === 'symbol' || tag === 'defs') return true;
+    }
+    return false;
+  }
+
+  // True when `el` is, or contains, a path carrying a known logo.
+  function containsLogoPath(el, options) {
+    const svg = options && options.within;
+    if (tagOf(el) === 'path' && isLogoSvgPath(el.getAttribute('d'))) return true;
+    const paths = el.querySelectorAll ? el.querySelectorAll('path') : [];
+    for (let i = 0; i < paths.length; i++) {
+      if (svg && isDefinitionOnly(paths[i], svg)) continue;
+      if (isLogoSvgPath(paths[i].getAttribute('d'))) return true;
+    }
+    return false;
+  }
+
+  function useFragment(use) {
+    const ref = use.getAttribute('href') || use.getAttribute('xlink:href') || '';
+    const hash = ref.indexOf('#');
+    if (hash === -1) return null;
+    // Only same-document references can be resolved; keep the whole ref's
+    // fragment for name matching either way.
+    return { fragment: ref.slice(hash + 1), local: hash === 0 };
+  }
+
+  function resolveUse(use) {
+    const ref = useFragment(use);
+    if (!ref || !ref.local || !ref.fragment) return null;
+    const root = typeof use.getRootNode === 'function' ? use.getRootNode() : use.ownerDocument;
+    if (!root || typeof root.getElementById !== 'function') return null;
+    return root.getElementById(ref.fragment);
+  }
+
+  function useIsLogo(use) {
+    const ref = useFragment(use);
+    if (ref && namesTwitter(ref.fragment, { allowBare: false })) return true;
+    const target = resolveUse(use);
+    if (!target) return false;
+    if (hasTwitterName(target)) return true;
+    const title = target.querySelector && target.querySelector('title');
+    if (title && namesTwitter(title.textContent || '')) return true;
+    return containsLogoPath(target);
+  }
+
   function svgIsLogo(svg) {
     if (hasTwitterName(svg)) return true;
     const title = svg.querySelector && svg.querySelector('title');
-    if (title && namesTwitter(title.textContent || '')) return true;
-    const paths = svg.querySelectorAll ? svg.querySelectorAll('path') : [];
-    for (let i = 0; i < paths.length; i++) {
-      if (isLogoSvgPath(paths[i].getAttribute('d'))) return true;
-    }
+    if (title && !isDefinitionOnly(title, svg) && namesTwitter(title.textContent || '')) return true;
+    if (containsLogoPath(svg, { within: svg })) return true;
     const uses = svg.querySelectorAll ? svg.querySelectorAll('use') : [];
     for (let i = 0; i < uses.length; i++) {
-      const ref = uses[i].getAttribute('href') || uses[i].getAttribute('xlink:href') || '';
-      const fragment = ref.slice(ref.indexOf('#') + 1);
-      if (namesTwitter(fragment, { allowBare: false })) return true;
+      if (!isDefinitionOnly(uses[i], svg) && useIsLogo(uses[i])) return true;
     }
     return false;
+  }
+
+  // When `el` is a <symbol> (or any id'd element under <defs>) that defines
+  // the logo, return its id so <use> references to it can be re-checked.
+  function logoDefinitionId(el) {
+    if (!isElement(el)) return null;
+    const id = el.getAttribute('id');
+    if (!id) return null;
+    const svg = el.closest ? el.closest('svg') : null;
+    if (!svg) return null;
+    if (tagOf(el) !== 'symbol' && !isDefinitionOnly(el, svg)) return null;
+    return containsLogoPath(el) ? id : null;
   }
 
   function ownText(el) {
@@ -231,9 +290,11 @@
   function classifyElement(node) {
     if (!isElement(node)) return null;
     const tag = tagOf(node);
+    if (tag === 'symbol' || tag === 'defs') return null;
     if (tag === 'path' || tag === 'use' || tag === 'g' || tag === 'title') {
       const svg = node.closest ? node.closest('svg') : null;
-      return svg ? classifyElement(svg) : null;
+      if (!svg || isDefinitionOnly(node, svg)) return null;
+      return classifyElement(svg);
     }
     if (tag === 'svg') {
       return svgIsLogo(node) ? collapseShell(node) : null;
@@ -241,5 +302,5 @@
     return matches(node) ? collapseShell(node) : null;
   }
 
-  return { isBlockedUrl, BLOCKED_HOSTS, hasLogoGlyph, stripLogoGlyph, GLYPH, isLogoSvgPath, namesTwitter, classifyElement };
+  return { isBlockedUrl, BLOCKED_HOSTS, hasLogoGlyph, stripLogoGlyph, GLYPH, isLogoSvgPath, namesTwitter, classifyElement, logoDefinitionId };
 });

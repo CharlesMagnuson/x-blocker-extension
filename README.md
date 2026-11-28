@@ -1,18 +1,35 @@
 # X Blocker
 
-A Chrome extension that removes every visible trace of Twitter/X from every
-webpage: links, share buttons, images, embedded tweets, icons, and the 𝕏 logo.
-It also blocks network requests to x.com, twitter.com, t.co and twimg.com.
+A browser extension for Chrome and Firefox that removes every visible trace
+of Twitter/X from every webpage: links, share buttons, images, embedded
+tweets, icons, and the 𝕏 logo. It also blocks network requests to x.com,
+twitter.com, t.co and twimg.com.
+
+One codebase ships to both browsers. The Firefox build differs only in a
+generated manifest and ruleset; see [Development](#development).
 
 ## Install
 
-From the Chrome Web Store: https://chromewebstore.google.com/detail/cfdddjlicbgaodlnkfmpljfmihodpjml
+| Browser | Store |
+|---|---|
+| Chrome (and other Chromium browsers) | [Chrome Web Store](https://chromewebstore.google.com/detail/cfdddjlicbgaodlnkfmpljfmihodpjml) |
+| Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/x-com-blocker/) |
 
-Or load it unpacked:
+Or load the development copy directly.
+
+**Chrome**
 
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode** (top right).
 3. Click **Load unpacked** and choose this folder.
+
+**Firefox**
+
+1. Run `npm run package` to build `dist/x-blocker-<version>-firefox.zip`.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on...** and choose the zip. The repo's own
+   `manifest.json` and `rules.json` are the Chrome versions; the zip holds
+   the Firefox-specific ones the package script generates.
 
 Reload any open tabs. The extension runs on every site and inside every frame.
 
@@ -24,6 +41,7 @@ Reload any open tabs. The extension runs on every site and inside every frame.
 | Class, id, alt, title or aria-label naming Twitter or the X logo | `fa-x-twitter`, `twitter-tweet`, `share-twitter`, `alt="Twitter"`, `aria-label="Share on X"` |
 | Inline SVG whose path is the X logo or Twitter bird | official X logo, Font Awesome `x-twitter`, Simple Icons, Material bird |
 | SVG `<title>` or `<use href="#...">` naming Twitter/X | `<use href="#icon-twitter">` |
+| SVG `<use>` whose referenced `<symbol>` holds the X logo path | sprite icons such as macpip.com's `<use href="#ai-x">` |
 | The 𝕏 glyph (U+1D54F) | A lone `<span>𝕏</span>` or `<a>𝕏</a>` is hidden. In running prose the glyph is removed and the sentence kept. |
 
 Hostname matching is exact-or-subdomain, so netflix.com, dropbox.com and
@@ -64,8 +82,18 @@ npm test
 ```
 
 `npm run package` zips exactly the files the manifest references into
-`dist/x-blocker-<version>.zip` for upload to the Chrome Web Store. The
-listing text, permission justifications and store images live in `store/`.
+`dist/x-blocker-<version>.zip` for the Chrome Web Store and
+`dist/x-blocker-<version>-firefox.zip` for addons.mozilla.org. The Firefox
+zip is the same code with a generated manifest (adds the gecko add-on id,
+a minimum version of Firefox 140 and the data-collection declaration AMO
+requires) and a `rules.json` without the `webtransport` and `webbundle`
+resource types Firefox does not know. The listing text, permission
+justifications and store images live in `store/`.
+
+Firefox treats `<all_urls>` host access as a user grant. It is shown in the
+install prompt; if a user declines it, the content script will not run until
+they allow access from the extensions panel. Network blocking via
+`declarativeNetRequest` works regardless.
 
 Tests use `node --test` with jsdom. `test/fixtures/sample.html` is a manual
 fixture: every element carries `data-expect="hide"` or `data-expect="keep"`.

@@ -89,3 +89,35 @@ test('exposes a hidden-count for diagnostics', async () => {
   await tick();
   assert.equal(w.__xblocker.hiddenCount(), 2);
 });
+
+const SIMPLE_ICONS_X = 'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z';
+const SPRITE = `<svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="aigem"><stop offset="0" stop-color="#4285f4"/></linearGradient></defs>
+  <symbol id="ai-x" viewBox="0 0 24 24"><path d="${SIMPLE_ICONS_X}"/></symbol>
+  <symbol id="ai-googlegemini" viewBox="0 0 24 24"><path fill="url(#aigem)" d="M11.04 19.32Q12 21.51 12 24"/></symbol>
+</svg>`;
+const SPRITE_ICONS = `<div id="row">
+  <a id="gemini" href="https://gemini.google.com/"><svg><use href="#ai-googlegemini"/></svg></a>
+  <a id="grok" href="https://grok.com/"><svg><use href="#ai-x"/></svg></a>
+</div>`;
+
+test('hides a sprite <use> of the X logo when the sprite comes later in the document, without hiding the sprite', async () => {
+  // macpip.com: the sidebar icons stream in ~20KB before the sprite that defines them.
+  const w = page(SPRITE_ICONS + SPRITE);
+  await loaded(w);
+  const d = w.document;
+  assert.equal(isHidden(d.getElementById('grok')), true);
+  assert.equal(isHidden(d.getElementById('gemini')), false);
+  assert.equal(isHidden(d.getElementById('sprite')), false);
+});
+
+test('hides existing <use> references as soon as a logo symbol is inserted', async () => {
+  const w = page(SPRITE_ICONS);
+  const d = w.document;
+  assert.equal(isHidden(d.getElementById('grok')), false);
+  d.body.insertAdjacentHTML('beforeend', SPRITE);
+  await tick();
+  assert.equal(isHidden(d.getElementById('grok')), true);
+  assert.equal(isHidden(d.getElementById('gemini')), false);
+  assert.equal(isHidden(d.getElementById('sprite')), false);
+});

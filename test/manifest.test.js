@@ -60,3 +60,33 @@ test('description fits the Web Store limit of 132 characters', () => {
   // The store rejected a 144-character description on 2026-11-04.
   assert.ok(manifest.description.length <= 132, `description is ${manifest.description.length} chars`);
 });
+
+const { firefoxManifest, firefoxRules, GECKO_ID } = require('../scripts/package.js');
+const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules.json'), 'utf8'));
+
+test('Firefox manifest adds the gecko settings AMO requires and changes nothing else', () => {
+  const ff = firefoxManifest(manifest);
+  // AMO accepts an email-like id or a braced GUID; the existing listing uses a GUID.
+  assert.match(GECKO_ID, /^(\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}|[a-zA-Z0-9-._]*@[a-zA-Z0-9-._]+)$/);
+  assert.equal(ff.browser_specific_settings.gecko.id, GECKO_ID);
+  assert.deepEqual(ff.browser_specific_settings.gecko.data_collection_permissions, { required: ['none'] });
+  // "world": "MAIN" needs Firefox 128; data_collection_permissions needs 140.
+  assert.ok(Number(ff.browser_specific_settings.gecko.strict_min_version.split('.')[0]) >= 140);
+  const { browser_specific_settings, ...rest } = ff;
+  assert.deepEqual(rest, manifest);
+  assert.equal(manifest.browser_specific_settings, undefined, 'Chrome manifest stays free of gecko keys');
+});
+
+test('Firefox rules drop only the resource types Firefox does not support', () => {
+  const ff = firefoxRules(rules);
+  assert.equal(ff.length, rules.length);
+  for (let i = 0; i < rules.length; i++) {
+    const before = rules[i].condition.resourceTypes;
+    const after = ff[i].condition.resourceTypes;
+    assert.ok(before.includes('webtransport') && before.includes('webbundle'), 'Chrome rules keep the full list');
+    assert.deepEqual(after, before.filter((t) => t !== 'webtransport' && t !== 'webbundle'));
+    assert.ok(after.includes('main_frame') && after.includes('sub_frame') && after.includes('script'));
+    assert.equal(ff[i].condition.urlFilter, rules[i].condition.urlFilter);
+    assert.deepEqual(ff[i].action, rules[i].action);
+  }
+});

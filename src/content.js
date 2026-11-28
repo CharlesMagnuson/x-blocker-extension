@@ -76,6 +76,20 @@
     const target = M.classifyElement(el);
     if (target) hide(target);
     if (el.shadowRoot) attach(el.shadowRoot);
+    const definitionId = M.logoDefinitionId(el);
+    if (definitionId) processUsesOf(el, definitionId);
+  }
+
+  // A sprite <symbol> usually arrives after the <use> elements that point
+  // at it, which were classified before it existed. Re-check them now.
+  function processUsesOf(symbol, id) {
+    const root = symbol.getRootNode ? symbol.getRootNode() : document;
+    if (!root.querySelectorAll) return;
+    const uses = root.querySelectorAll('use');
+    for (let i = 0; i < uses.length; i++) {
+      const ref = uses[i].getAttribute('href') || uses[i].getAttribute('xlink:href') || '';
+      if (ref === '#' + id) processElement(uses[i]);
+    }
   }
 
   function sweep(root) {
