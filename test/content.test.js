@@ -121,3 +121,38 @@ test('hides existing <use> references as soon as a logo symbol is inserted', asy
   assert.equal(isHidden(d.getElementById('gemini')), false);
   assert.equal(isHidden(d.getElementById('sprite')), false);
 });
+
+// A custom element may attach its shadow root in its constructor; the
+// platform then requires the constructed element to carry no attributes
+// (document.createElement reports NotSupportedError and substitutes a
+// "failed" HTMLUnknownElement otherwise). The page-world helper must not
+// mark the host while it is being constructed.
+test('does not add attributes to a custom element that attaches a shadow root in its constructor', async () => {
+  const w = page('<div id="mount"></div>');
+  await loaded(w);
+  w.eval(`
+    class XWidget extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: 'open' }); }
+    }
+    customElements.define('x-widget', XWidget);
+  `);
+  const el = w.document.createElement('x-widget');
+  // A failed construction yields an attribute-less HTMLUnknownElement with
+  // no shadow root, so check that the real class was instantiated.
+  assert.equal(el.constructor.name, 'XWidget', 'createElement must yield the custom element, not a failed fallback');
+  assert.ok(el.shadowRoot, 'the shadow root attached in the constructor must survive');
+  assert.equal(el.attributes.length, 0, 'constructed element must have no attributes');
+  // Once connected, content placed in that shadow root is still filtered.
+  w.document.getElementById('mount').appendChild(el);
+  await tick();
+  el.shadowRoot.innerHTML = '<a id="sx" href="https://x.com/foo">x</a><a id="sok" href="https://example.com">ok</a>';
+  await tick();
+  assert.equal(isHidden(el.shadowRoot.getElementById('sx')), true);
+  assert.equal(isHidden(el.shadowRoot.getElementById('sok')), false);
+  // And a host whose shadow root was filled before insertion is swept on insert.
+  const early = w.document.createElement('x-widget');
+  early.shadowRoot.innerHTML = '<a id="ex" href="https://twitter.com/foo">t</a>';
+  w.document.getElementById('mount').appendChild(early);
+  await tick();
+  assert.equal(isHidden(early.shadowRoot.getElementById('ex')), true);
+});

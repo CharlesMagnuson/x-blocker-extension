@@ -1,6 +1,6 @@
 {
   "name": "x-blocker-extension",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "private": true,
   "description": "Hides every Twitter/X link, share button, image, embed and logo on every page, and blocks requests to x.com, twitter.com and t.co.",
   "scripts": {

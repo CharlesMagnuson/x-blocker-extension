@@ -62,9 +62,11 @@ Three layers, in the order they act:
    `document_start` in every frame, sweeps the DOM, and watches a
    `MutationObserver` for new nodes, attribute changes and text changes.
    Open shadow roots are swept and observed too: `src/page.js` runs in the
-   page's own world and marks any host that attaches a shadow root, so the
-   observer can sweep it. (Closed shadow roots are only reachable at
-   `DOMContentLoaded` and `load` sweeps.)
+   page's own world and marks any element already in the document that
+   attaches a shadow root, so the observer can sweep it. Hosts that are not
+   yet connected are left alone (a custom element must have no attributes
+   when its constructor finishes) and are swept when inserted. (Closed
+   shadow roots are only reachable at `DOMContentLoaded` and `load` sweeps.)
 
 Hidden elements get `data-xb-hidden` and `display: none !important`.
 

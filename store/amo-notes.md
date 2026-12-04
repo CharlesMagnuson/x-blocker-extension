@@ -1,15 +1,16 @@
-# addons.mozilla.org: X Blocker 2.0.2
+# addons.mozilla.org: X Blocker 2.0.3
 
 Paste these into the "Submit a New Version" form. The Firefox package is
-`dist/x-blocker-2.0.2-firefox.zip` from `npm run package`.
+`dist/x-blocker-2.0.3-firefox.zip` from `npm run package`.
 
 ## Release Notes
 
-X Blocker 2.0.2
-
-This is the first release of the 2.0 rewrite on Firefox.
+X Blocker 2.0.3
 
 What X Blocker does: on every page it hides anything that points at X or Twitter. That means links, share and follow buttons, sign-in buttons, images hosted on X, embedded posts and timelines, and the X logo or Twitter bird wherever they appear, including as icons, SVG sprites, icon fonts and the 𝕏 character. Requests to x.com, twitter.com, t.co and twimg.com are blocked outright, so embed scripts and trackers never load, and navigating to those sites directly is blocked too.
+
+Changes in 2.0.3:
+• Fixed pages built from web components rendering blank while X Blocker was enabled. The helper that watches for new shadow roots marked every host with an attribute, including custom elements still inside their constructor; browsers reject a freshly constructed custom element that carries attributes, so those pages failed to start. The marker is now only added to elements already in the document.
 
 Changes in 2.0.2:
 • Hides X logos drawn from SVG sprites, where the icon on the page is a <use> that points at a <symbol> defined elsewhere in the document.
@@ -38,7 +39,7 @@ Files:
 • src/matcher.js: pure matching logic, no DOM mutation. Decides whether an element is an X/Twitter link, image, embed, icon or logo based on its URL attributes, class/id/alt/title/aria-label names, inline SVG path data compared against a fixed list of known logo path prefixes, SVG <use> references to known logo symbols, and the 𝕏 character (U+1D54F).
 • src/content.js: runs at document_start in all frames in the isolated world. Walks the DOM and a MutationObserver, and hides matched elements by setting data-xb-hidden and display:none. It never reads page text for any other purpose and never transmits anything.
 • src/hide.css: first-paint CSS layer so matched elements never flash before the script runs.
-• src/page.js: runs in the page's main world ("world": "MAIN"). It does exactly one thing: wraps Element.prototype.attachShadow so that when a page creates a shadow root, the host element is marked with data-xb-shadow and the isolated-world script can sweep inside it. This is the only reason for the main-world script; it does not read or send any data.
+• src/page.js: runs in the page's main world ("world": "MAIN"). It does exactly one thing: wraps Element.prototype.attachShadow so that when a page creates a shadow root on an element already in the document, the host is marked with data-xb-shadow and the isolated-world script can sweep inside it (hosts not yet in the document are swept on insertion instead). This is the only reason for the main-world script; it does not read or send any data.
 • rules.json: six static declarativeNetRequest block rules for x.com, twitter.com, t.co, twimg.com, twttr.com and twtrdns.net and their subdomains.
 
 Permissions:
@@ -47,4 +48,4 @@ Permissions:
 
 Data: the extension collects, stores and transmits nothing. There is no background script, no storage, no network access of its own and no remote code. All code ships in the package.
 
-Testing: open any page with X/Twitter share buttons or embedded posts (for example a news article) and they are hidden. Navigating to https://x.com is blocked. A page that exercises the 2.0.2 change is https://macpip.com, whose "Ask AI" row contains an X icon drawn from an SVG sprite; it disappears while the neighbouring icons remain.
+Testing: open any page with X/Twitter share buttons or embedded posts (for example a news article) and they are hidden. Navigating to https://x.com is blocked. The 2.0.3 fix is covered by a unit test (test/content.test.js) that defines a custom element which attaches its shadow root in its constructor and checks that document.createElement still yields the real element with no attributes. A page that exercises the 2.0.2 change is https://macpip.com, whose "Ask AI" row contains an X icon drawn from an SVG sprite; it disappears while the neighbouring icons remain.
