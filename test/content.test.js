@@ -156,3 +156,26 @@ test('does not add attributes to a custom element that attaches a shadow root in
   await tick();
   assert.equal(isHidden(early.shadowRoot.getElementById('ex')), true);
 });
+
+test('hides a YouTube Music share target whose X icon SVG arrives after the panel renders', async () => {
+  const YOUTUBE_X = 'M42 47H76L100 78.5L127 47H144L107.5 88.5L150 145H117L91 111L61 145H44L83 100.5L42 47ZM62 57H71.5L130.5 135H121.5L62 57Z';
+  const FACEBOOK = 'M96 0C43 0 0 43 0 96s43 96 96 96 96-43 96-96S149 0 96 0z';
+  const target = (id, caption) => `
+    <yt-share-target-renderer id="${id}" role="button">
+      <button class="style-scope yt-share-target-renderer">
+        <yt-icon class="icon-resize" size="60"></yt-icon>
+        <div class="title">${caption}</div>
+      </button>
+    </yt-share-target-renderer>`;
+  const icon = (d) => `<span class="yt-icon-shape"><div style="display:block"><svg viewBox="0 0 192 192"><rect width="192" height="192" rx="96"></rect><path d="${d}"></path></svg></div></span>`;
+  const w = page(`<div id="list">${target('fb', 'Facebook')}${target('x', 'X')}</div>`);
+  const d = w.document;
+  await tick();
+  assert.equal(isHidden(d.getElementById('x')), false);
+  // yt-icon fetches each SVG and appends it into its light DOM later.
+  d.querySelector('#fb yt-icon').innerHTML = icon(FACEBOOK);
+  d.querySelector('#x yt-icon').innerHTML = icon(YOUTUBE_X);
+  await tick();
+  assert.equal(isHidden(d.getElementById('x')), true);
+  assert.equal(isHidden(d.getElementById('fb')), false);
+});

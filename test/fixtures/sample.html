@@ -49,6 +49,12 @@
   <li data-expect="keep"><button aria-label="Close dialog"><svg viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button> close icon</li>
 </ul>
 
+<h2>YouTube share panel (custom elements, lazily fetched icon, caption, no href)</h2>
+<div id="yt-share">
+  <yt-share-target-renderer data-expect="keep" role="button"><button><yt-icon><span class="yt-icon-shape"><div style="display:block;width:60px;height:60px"><svg viewBox="0 0 192 192"><rect width="192" height="192" rx="96" fill="#1877f2"/><path d="M96 0C43 0 0 43 0 96s43 96 96 96 96-43 96-96S149 0 96 0z" fill="#fff"/></svg></div></span></yt-icon><div class="title">Facebook</div></button></yt-share-target-renderer>
+  <yt-share-target-renderer data-expect="hide" role="button"><button><yt-icon><span class="yt-icon-shape"><div style="display:block;width:60px;height:60px"><svg viewBox="0 0 192 192"><rect width="192" height="192" rx="96" fill="black"/><path fill-rule="evenodd" clip-rule="evenodd" d="M42 47H76L100 78.5L127 47H144L107.5 88.5L150 145H117L91 111L61 145H44L83 100.5L42 47ZM62 57H71.5L130.5 135H121.5L62 57Z" fill="white"/></svg></div></span></yt-icon><div class="title">X</div></button></yt-share-target-renderer>
+</div>
+
 <h2>Images and embeds</h2>
 <img class="should-hide" data-expect="hide" alt="twimg image" src="https://pbs.twimg.com/media/example.jpg" width="80" height="80">
 <img class="should-hide" data-expect="hide" alt="Twitter" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="40" height="40">

@@ -1,13 +1,17 @@
-# addons.mozilla.org: X Blocker 2.0.3
+# addons.mozilla.org: X Blocker 2.0.4
 
 Paste these into the "Submit a New Version" form. The Firefox package is
-`dist/x-blocker-2.0.3-firefox.zip` from `npm run package`.
+`dist/x-blocker-2.0.4-firefox.zip` from `npm run package`.
 
 ## Release Notes
 
-X Blocker 2.0.3
+X Blocker 2.0.4
 
 What X Blocker does: on every page it hides anything that points at X or Twitter. That means links, share and follow buttons, sign-in buttons, images hosted on X, embedded posts and timelines, and the X logo or Twitter bird wherever they appear, including as icons, SVG sprites, icon fonts and the 𝕏 character. Requests to x.com, twitter.com, t.co and twimg.com are blocked outright, so embed scripts and trackers never load, and navigating to those sites directly is blocked too.
+
+Changes in 2.0.4:
+• Hides the X button in the share dialog on YouTube and YouTube Music. The dialog draws its icons from SVGs fetched after the page loads, using YouTube's own drawing of the X logo, which the inline-SVG matcher did not recognise. The button has no link to match (its click runs in script) and its only other content is the word "X", so the whole button is now hidden rather than just the icon, leaving no empty slot in the row.
+• A hidden icon's wrapper now collapses through custom elements and past a short caption naming X or Twitter, so other sites that label an icon this way no longer keep an empty box or a stray "X".
 
 Changes in 2.0.3:
 • Fixed pages built from web components rendering blank while X Blocker was enabled. The helper that watches for new shadow roots marked every host with an attribute, including custom elements still inside their constructor; browsers reject a freshly constructed custom element that carries attributes, so those pages failed to start. The marker is now only added to elements already in the document.
@@ -48,4 +52,4 @@ Permissions:
 
 Data: the extension collects, stores and transmits nothing. There is no background script, no storage, no network access of its own and no remote code. All code ships in the package.
 
-Testing: open any page with X/Twitter share buttons or embedded posts (for example a news article) and they are hidden. Navigating to https://x.com is blocked. The 2.0.3 fix is covered by a unit test (test/content.test.js) that defines a custom element which attaches its shadow root in its constructor and checks that document.createElement still yields the real element with no attributes. A page that exercises the 2.0.2 change is https://macpip.com, whose "Ask AI" row contains an X icon drawn from an SVG sprite; it disappears while the neighbouring icons remain.
+Testing: open any page with X/Twitter share buttons or embedded posts (for example a news article) and they are hidden. Navigating to https://x.com is blocked. The 2.0.4 change can be seen on any https://music.youtube.com or https://www.youtube.com watch page: open Share and the row of targets no longer contains X while WhatsApp, Facebook and the rest remain; it is covered by unit tests in test/matcher-svg.test.js, test/matcher-classify.test.js and test/content.test.js. The 2.0.3 fix is covered by a unit test (test/content.test.js) that defines a custom element which attaches its shadow root in its constructor and checks that document.createElement still yields the real element with no attributes. A page that exercises the 2.0.2 change is https://macpip.com, whose "Ask AI" row contains an X icon drawn from an SVG sprite; it disappears while the neighbouring icons remain.

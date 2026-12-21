@@ -47,8 +47,10 @@ Reload any open tabs. The extension runs on every site and inside every frame.
 Hostname matching is exact-or-subdomain, so netflix.com, dropbox.com and
 box.com are never caught. Close buttons labelled "X" are left alone.
 
-When a hidden element was the only thing inside a wrapper such as an `<li>`
-or `<a>`, the wrapper is hidden too so no empty padded box remains.
+When a hidden element was the only thing inside a wrapper such as an `<li>`,
+an `<a>` or a custom element, the wrapper is hidden too so no empty padded
+box remains. A wrapper whose only other content is a short caption naming X
+or Twitter (the "X" under YouTube's share-panel icon) collapses as well.
 
 ## How it works
 

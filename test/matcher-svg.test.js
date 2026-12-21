@@ -39,3 +39,14 @@ test('does not flag a generic close-X or arbitrary path', () => {
   assert.equal(isLogoSvgPath(''), false);
   assert.equal(isLogoSvgPath(null), false);
 });
+
+// YouTube's own drawing of the X logo, fetched lazily by <yt-icon> from
+// gstatic (youtube_fill/twitter/v2 and v3, 192px) for the share panel on
+// youtube.com and music.youtube.com. The v1/60px variant is the old bird.
+const YOUTUBE_X = 'M42 47H76L100 78.5L127 47H144L107.5 88.5L150 145H117L91 111L61 145H44L83 100.5L42 47ZM62 57H71.5L130.5 135H121.5L62 57Z';
+const YOUTUBE_BIRD = 'M45.089067 17.577067c-.929778.595555-3.064534 1.460977-4.117334 1.460977v.001778C39.7696 17.784 38.077156 17 36.200178 17c-3.645511 0-6.6016 2.956089-6.6016 6.600178';
+
+test('fingerprints the X logo and bird that YouTube share panels fetch from gstatic', () => {
+  assert.equal(isLogoSvgPath(YOUTUBE_X), true);
+  assert.equal(isLogoSvgPath(YOUTUBE_BIRD), true);
+});

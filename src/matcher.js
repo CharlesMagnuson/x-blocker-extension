@@ -81,6 +81,8 @@
     'm459.37151.716c.325,4.548',                  // Font Awesome 5 "twitter" bird
     'm459.3715151.716c.325,4.548',
     'm23.6434.937c-.835.37-1.732.62',             // Material / Bootstrap bird
+    'm4247h76l10078.5l12747h144',                 // YouTube share panel X (gstatic youtube_fill/twitter/v2+, 192px)
+    'm45.08906717.577067c-.929778',               // YouTube share panel bird (gstatic youtube_fill/twitter/v1, 60px)
   ].map(normalisePath);
 
   function normalisePath(d) {
@@ -126,7 +128,8 @@
   const LABEL_ATTRS = ['alt', 'title', 'aria-label', 'aria-describedby', 'data-network', 'data-service', 'data-provider', 'data-platform', 'data-share', 'data-social', 'data-tooltip', 'data-title'];
   const CLOSE_RE = /\b(close|dismiss|remove|clear|delete|cancel|toggle|menu|hamburger|collapse|exit)\b/i;
   const SHELL_TAGS = new Set(['a', 'button', 'li', 'span', 'i', 'b', 'em', 'strong', 'small', 'label', 'div', 'figure', 'p', 'td']);
-  const MAX_SHELL_DEPTH = 3;
+  const MAX_SHELL_DEPTH = 6;
+  const MAX_CAPTION_LENGTH = 60;
   const ELEMENT_NODE = 1;
   const TEXT_NODE = 3;
 
@@ -265,16 +268,39 @@
     return tag === 'a' || tag === 'button' || el.getAttribute('role') === 'button' || el.getAttribute('role') === 'link';
   }
 
+  // A wrapper tag that exists only to hold other content. Custom elements
+  // (YouTube's <yt-icon>, <yt-share-target-renderer>) count: one that holds
+  // nothing but the hidden element would be left as an empty padded box.
+  function isShellTag(el) {
+    const tag = tagOf(el);
+    return SHELL_TAGS.has(tag) || tag.indexOf('-') !== -1;
+  }
+
+  // A short, childless label such as the "X" or "Twitter" under a share
+  // icon. Hiding the icon alone would leave the word behind.
+  function isLogoCaption(el, allowBare) {
+    if (!isElement(el) || el.children.length !== 0) return false;
+    const text = (el.textContent || '').trim();
+    return text !== '' && text.length <= MAX_CAPTION_LENGTH && namesTwitter(text, { allowBare });
+  }
+
   // Walk up through wrappers that would be left visibly empty (a lone
-  // <a> inside a lone <li>, for instance) so the page doesn't keep an
-  // empty padded box where the icon was.
+  // <a> inside a lone <li>, for instance), or that hold nothing else but
+  // a caption naming X, so the page doesn't keep an empty padded box or
+  // a stray "X" where the icon was.
   function collapseShell(el) {
     let target = el;
     for (let depth = 0; depth < MAX_SHELL_DEPTH; depth++) {
       const parent = target.parentNode;
-      if (!isElement(parent) || !SHELL_TAGS.has(tagOf(parent))) break;
-      if (parent.children.length !== 1) break;
+      if (!isElement(parent) || !isShellTag(parent)) break;
       if (ownText(parent).trim() !== '') break;
+      const allowBare = !looksLikeCloseControl(parent);
+      let collapsible = true;
+      for (let i = 0; i < parent.children.length; i++) {
+        const child = parent.children[i];
+        if (child !== target && !isLogoCaption(child, allowBare)) { collapsible = false; break; }
+      }
+      if (!collapsible) break;
       target = parent;
     }
     return target;

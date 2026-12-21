@@ -105,3 +105,46 @@ test('returns null for text nodes and non-elements', () => {
   assert.equal(classifyElement(span.firstChild), null);
   assert.equal(classifyElement(null), null);
 });
+
+// The share panel on youtube.com / music.youtube.com: each target is a
+// custom element wrapping a <button> that holds a lazily fetched <yt-icon>
+// SVG and a one-word caption. Nothing carries an href; the click runs an
+// innertube endpoint in JS.
+const YOUTUBE_X = 'M42 47H76L100 78.5L127 47H144L107.5 88.5L150 145H117L91 111L61 145H44L83 100.5L42 47ZM62 57H71.5L130.5 135H121.5L62 57Z';
+const YT_SHARE_TARGET = `
+  <yt-share-target-renderer id="x" role="button" class="style-scope yt-share-target-section-renderer">
+    <button id="target" class="style-scope yt-share-target-renderer">
+      <yt-icon class="icon-resize style-scope yt-share-target-renderer" size="60">
+        <span class="yt-icon-shape style-scope yt-icon yt-spec-icon-shape">
+          <div style="width: 100%; height: 100%; display: block; fill: currentcolor;">
+            <svg width="192" height="192" viewBox="0 0 192 192" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="192" height="192" rx="96" fill="black"></rect>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="${YOUTUBE_X}" fill="white"></path>
+            </svg>
+          </div>
+        </span>
+      </yt-icon>
+      <div id="title" class="style-scope yt-share-target-renderer">X</div>
+    </button>
+  </yt-share-target-renderer>`;
+
+test('hides the whole YouTube share target: icon wrapper chain, caption and custom-element shell', () => {
+  const target = el(YT_SHARE_TARGET);
+  assert.equal(classifyElement(target.querySelector('path')), target);
+  assert.equal(classifyElement(target.querySelector('svg')), target);
+});
+
+test('collapses an interactive wrapper whose only other content is a caption naming X or Twitter', () => {
+  const btn = el(`<button><svg><path d="${OFFICIAL_X}"></path></svg><span>Twitter</span></button>`);
+  assert.equal(classifyElement(btn.querySelector('svg')), btn);
+});
+
+test('does not collapse an interactive wrapper whose caption says something else', () => {
+  const btn = el(`<button><svg><path d="${OFFICIAL_X}"></path></svg><span>Share</span></button>`);
+  assert.equal(classifyElement(btn.querySelector('svg')), btn.querySelector('svg'));
+});
+
+test('does not collapse a close button whose caption is X', () => {
+  const btn = el('<button class="modal-close"><svg><path d="M6 18L18 6M6 6l12 12"></path></svg><span>X</span></button>');
+  assert.equal(classifyElement(btn.querySelector('svg')), null);
+});

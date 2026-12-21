@@ -1,4 +1,4 @@
-# Chrome Web Store listing: X Blocker 2.0.3
+# Chrome Web Store listing: X Blocker 2.0.4
 
 Paste these into the developer dashboard. Character limits are noted where
 the dashboard enforces them.
@@ -70,6 +70,8 @@ questions.
 • Small promo tile 440×280: store/promo-tile-440x280.png
 
 ## Release notes for the "What's new" field
+
+2.0.4: hides the X button in the share dialog on YouTube and YouTube Music. The dialog fetches its icons after the page loads and uses YouTube's own drawing of the X logo, which the inline-SVG matcher did not recognise; the button has no link to match and its only other content is the word "X", so the whole button is hidden with no empty slot left in the row. Wrappers around a hidden icon now also collapse through custom elements and past a short caption naming X or Twitter.
 
 2.0.3: fixes pages built from web components rendering blank while X Blocker was enabled. The helper that watches for new shadow roots added a marker attribute to every host, including custom elements still inside their constructor; browsers reject a freshly constructed custom element that carries attributes, so those pages failed to start. The marker is now only added to elements already in the document.
 
